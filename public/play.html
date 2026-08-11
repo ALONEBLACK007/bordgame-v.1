@@ -1,676 +1,1587 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>เล่นเกมเศรษฐี 7×7 — Real-time</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<script src="/socket.io/socket.io.js"></script>
-<style>
-  :root{
-    --felt:#0F3D2E; --felt-dark:#0A2B20; --wood:#6B4226; --wood-dark:#3E2716;
-    --brass:#C9A227; --brass-light:#E9CD6A; --ivory:#F3E9D6; --ivory-dim:#E5D8BC;
-    --ink:#211B12; --red:#B23A2E; --blue:#2C5F82; --green:#3F7D53;
-    --shadow:0 6px 18px rgba(0,0,0,.35);
-  }
-  *{box-sizing:border-box;}
-  body{
-    margin:0; min-height:100vh;
-    background:radial-gradient(ellipse at 50% -10%, #1c5a44 0%, var(--felt) 55%, var(--felt-dark) 100%);
-    font-family:'IBM Plex Sans Thai', sans-serif; color:var(--ivory);
-    display:flex; flex-direction:column; align-items:center; padding:24px 14px 60px; gap:18px;
-  }
-  header{ text-align:center; }
-  .eyebrow{ font-family:'IBM Plex Mono',monospace; letter-spacing:.18em; font-size:11px; color:var(--brass-light); text-transform:uppercase; }
-  h1{ font-family:'Fraunces',serif; font-weight:800; font-size:clamp(22px,4vw,32px); margin:4px 0; }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>เล่นเกมเศรษฐี 7×7 — Real-time</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..900&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+      :root {
+        --felt: #0f3d2e;
+        --felt-dark: #0a2b20;
+        --wood: #6b4226;
+        --wood-dark: #3e2716;
+        --brass: #c9a227;
+        --brass-light: #e9cd6a;
+        --ivory: #f3e9d6;
+        --ivory-dim: #e5d8bc;
+        --ink: #211b12;
+        --red: #b23a2e;
+        --blue: #2c5f82;
+        --green: #3f7d53;
+        --shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(
+          ellipse at 50% -10%,
+          #1c5a44 0%,
+          var(--felt) 55%,
+          var(--felt-dark) 100%
+        );
+        font-family: "IBM Plex Sans Thai", sans-serif;
+        color: var(--ivory);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 24px 14px 60px;
+        gap: 18px;
+      }
+      header {
+        text-align: center;
+      }
+      .eyebrow {
+        font-family: "IBM Plex Mono", monospace;
+        letter-spacing: 0.18em;
+        font-size: 11px;
+        color: var(--brass-light);
+        text-transform: uppercase;
+      }
+      h1 {
+        font-family: "Fraunces", serif;
+        font-weight: 800;
+        font-size: clamp(22px, 4vw, 32px);
+        margin: 4px 0;
+      }
 
-  /* join card */
-  .join-card{
-    width:min(340px,90vw); background:linear-gradient(160deg,var(--wood) 0%, var(--wood-dark) 100%);
-    border-radius:14px; padding:22px; box-shadow:var(--shadow); text-align:center;
-  }
-  .join-card input{ width:100%; padding:10px; border-radius:8px; border:none; margin:10px 0; font-size:14px; }
-  .join-card button{
-    width:100%; padding:11px; border:none; border-radius:9px;
-    background:linear-gradient(180deg,var(--brass-light),var(--brass)); color:var(--ink);
-    font-weight:700; cursor:pointer;
-  }
+      /* join card */
+      .join-card {
+        width: min(340px, 90vw);
+        background: linear-gradient(
+          160deg,
+          var(--wood) 0%,
+          var(--wood-dark) 100%
+        );
+        border-radius: 14px;
+        padding: 22px;
+        box-shadow: var(--shadow);
+        text-align: center;
+      }
+      .join-card input {
+        width: 100%;
+        padding: 10px;
+        border-radius: 8px;
+        border: none;
+        margin: 10px 0;
+        font-size: 14px;
+      }
+      .join-card button {
+        width: 100%;
+        padding: 11px;
+        border: none;
+        border-radius: 9px;
+        background: linear-gradient(180deg, var(--brass-light), var(--brass));
+        color: var(--ink);
+        font-weight: 700;
+        cursor: pointer;
+      }
 
-  .stage{ width:100%; max-width:1100px; display:grid; grid-template-columns:minmax(320px,760px) 280px; gap:20px; display:none; }
-  .stage.on{ display:grid; }
-  @media (max-width:880px){ .stage{ grid-template-columns:1fr; } }
+      .stage {
+        width: 100%;
+        max-width: 1100px;
+        display: grid;
+        grid-template-columns: minmax(320px, 760px) 280px;
+        gap: 20px;
+        display: none;
+      }
+      .stage.on {
+        display: grid;
+      }
+      @media (max-width: 880px) {
+        .stage {
+          grid-template-columns: 1fr;
+        }
+      }
 
-  .board-wrapper{ perspective:1400px; }
-  .board-frame{
-    background:linear-gradient(160deg,var(--wood) 0%, var(--wood-dark) 100%);
-    border-radius:18px; padding:14px; box-shadow:var(--shadow);
-    transform:rotateX(26deg); transform-style:preserve-3d; transition:transform .4s ease;
-  }
-  
-  .board{
-    position:relative; display:grid; grid-template-columns:repeat(7,1fr); grid-template-rows:repeat(7,1fr);
-    aspect-ratio:1/1; gap:4px; background:var(--felt-dark); border-radius:10px; padding:4px;
-  }
-  .cell{
-    position:relative; background:var(--ivory); color:var(--ink); border-radius:6px;
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    text-align:center; padding:2px 3px; box-shadow:0 2px 0 rgba(0,0,0,.25); overflow:hidden;
-    transition:transform .2s ease, box-shadow .2s ease;
-  }
-  .cell .icon{ font-size:clamp(11px,1.6vw,16px); }
-  .cell .name{ font-size:clamp(6px,.9vw,8.5px); font-weight:600; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .cell .type-tag{ position:absolute; top:2px; left:2px; width:6px;height:6px;border-radius:50%; }
-  .owner-badge{ position:absolute; right:2px; bottom:2px; max-width:92%; padding:1px 4px; border-radius:5px; background:rgba(15,61,46,.9); color:#fff; font-size:6px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .cell.property-owned{ box-shadow:inset 0 0 0 2px rgba(63,125,83,.75), 0 2px 0 rgba(0,0,0,.25); }
-  .cell.active-cell{ transform:translateY(-3px) scale(1.05); box-shadow:0 8px 14px rgba(0,0,0,.4), 0 0 0 2px var(--brass-light); z-index:3; }
-  .player-token{
-    position:absolute; width:20%; height:20%; min-width:8px; min-height:8px; border-radius:50%;
-    box-shadow:0 0 0 1.5px rgba(0,0,0,.4); transition:left .25s ease, top .25s ease; z-index:5; pointer-events:none;
-  }
-  .gm-panel{
-    grid-column:2/7; grid-row:2/7; border-radius:8px;
-    background:radial-gradient(circle at 30% 20%, #16543f 0%, var(--felt) 60%);
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:10px;
-  }
-  .gm-avatar{ font-size:clamp(20px,3vw,30px); }
-  .gm-bubble{ background:var(--ivory); color:var(--ink); border-radius:9px; padding:7px 10px; font-size:clamp(10px,1.2vw,13px); text-align:center; max-width:88%; min-height:1.4em; }
-  .dice{ width:clamp(32px,5vw,46px); height:clamp(32px,5vw,46px); background:var(--ivory); border-radius:8px; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); padding:5px; gap:2px; }
-  .dice.rolling{ animation:roll .5s linear; }
-  @keyframes roll{ 0%{transform:rotate(0)} 50%{transform:rotate(180deg) scale(1.1)} 100%{transform:rotate(360deg)} }
-  .pip{ border-radius:50%; } .pip.active{ background:var(--ink); }
+      .board-wrapper {
+        perspective: 1400px;
+      }
+      .board-frame {
+        background: linear-gradient(
+          160deg,
+          var(--wood) 0%,
+          var(--wood-dark) 100%
+        );
+        border-radius: 18px;
+        padding: 14px;
+        box-shadow: var(--shadow);
+        transform: rotateX(26deg);
+        transform-style: preserve-3d;
+        transition: transform 0.4s ease;
+      }
 
-  .side{ display:flex; flex-direction:column; gap:14px; }
-  .panel{ background:rgba(255,255,255,.05); border:1px solid rgba(233,205,106,.25); border-radius:12px; padding:14px 16px; }
-  .panel h2{ font-family:'Fraunces',serif; font-size:14px; margin:0 0 10px; color:var(--brass-light); }
-  .player-row{ display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; margin-bottom:4px; font-size:12.5px; }
-  .player-row.current{ background:rgba(233,205,106,.14); box-shadow:inset 0 0 0 1px rgba(233,205,106,.4); }
-  .player-row.offline{ opacity:.4; }
-  .token-dot{ width:12px;height:12px;border-radius:50%; flex-shrink:0; }
-  .player-money{ font-family:'IBM Plex Mono',monospace; color:var(--brass-light); font-size:11.5px; margin-left:auto; }
-  .roll-btn{ width:100%; padding:12px; border:none; border-radius:9px; background:linear-gradient(180deg,var(--brass-light),var(--brass)); color:var(--ink); font-weight:700; font-size:14px; cursor:pointer; }
-  .roll-btn:disabled{ opacity:.45; cursor:not-allowed; }
-  .log-feed{ max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:5px; font-size:12px; }
-  .log-feed div{ background:rgba(0,0,0,.2); border-left:2px solid var(--brass); padding:5px 7px; border-radius:0 6px 6px 0; color:var(--ivory-dim); }
-  .err{ color:#ffb4a8; font-size:12px; text-align:center; min-height:16px; }
-  .modal-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,.62); opacity:0; visibility:hidden; pointer-events:none;
-    align-items:center; justify-content:center; z-index:50; padding:16px;
-    transition:opacity .22s ease, visibility 0s linear .22s; }
-  .modal-backdrop.on{ display:flex; opacity:1; visibility:visible; pointer-events:auto; transition:opacity .22s ease; }
-  .purchase-modal{ width:min(420px,94vw); background:linear-gradient(160deg,var(--wood) 0%,var(--wood-dark) 100%); border:1px solid rgba(233,205,106,.45); border-radius:16px; padding:20px; box-shadow:0 18px 50px rgba(0,0,0,.5); text-align:center; }
-  .purchase-modal h2{ margin:0 0 8px; font-family:'Fraunces',serif; color:var(--brass-light); }
-  .purchase-info{ background:rgba(0,0,0,.2); border-radius:10px; padding:12px; margin:12px 0; line-height:1.8; }
-  .purchase-actions{ display:grid; grid-template-columns:1fr 1fr; gap:9px; }
-  .purchase-actions button{ padding:11px; border:0; border-radius:9px; font-weight:700; cursor:pointer; }
-  #buyBtn{ background:linear-gradient(180deg,var(--brass-light),var(--brass)); color:var(--ink); }
-  #skipBtn{ background:#e8d9c1; color:var(--ink); }
-  .purchase-wait{ color:var(--ivory-dim); font-size:12px; margin-top:10px; }
-  .property-panel{ max-height:280px; overflow:auto; }
-  .property-item{ background:rgba(0,0,0,.18); border-radius:8px; padding:8px; margin-bottom:7px; font-size:11px; }
-  .property-item strong{ display:block; color:var(--ivory); margin-bottom:4px; }
-  .property-actions{ display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:6px; }
-  .property-actions button{ border:0; border-radius:6px; padding:6px 5px; font-size:10px; font-weight:700; cursor:pointer; }
-  .sell-btn{ background:#e8d9c1; color:var(--ink); }
-  .transfer-btn{ background:var(--brass-light); color:var(--ink); }
-  .property-item select{ width:100%; padding:5px; border-radius:6px; border:0; font-size:10px; margin-top:4px; }
-  .bankrupt-badge{ color:#ffb4a8; font-size:10px; font-weight:700; }
-  .gameover-modal{ width:min(430px,94vw); background:linear-gradient(160deg,var(--wood),var(--wood-dark)); border:1px solid rgba(233,205,106,.45); border-radius:16px; padding:24px; text-align:center; box-shadow:0 18px 50px rgba(0,0,0,.5); }
-  .gameover-modal h2{ color:var(--brass-light); font-family:'Fraunces',serif; font-size:28px; margin:0 0 10px; }
-  .gameover-modal button{ margin-top:14px; border:0; border-radius:9px; padding:10px 18px; font-weight:700; cursor:pointer; }
+      .board {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        grid-template-rows: repeat(7, 1fr);
+        aspect-ratio: 1/1;
+        gap: 4px;
+        background: var(--felt-dark);
+        border-radius: 10px;
+        padding: 4px;
+      }
+      .cell {
+        position: relative;
+        background: var(--ivory);
+        color: var(--ink);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 2px 3px;
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+        overflow: hidden;
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+      .cell .icon {
+        font-size: clamp(11px, 1.6vw, 16px);
+      }
+      .cell .name {
+        font-size: clamp(6px, 0.9vw, 8.5px);
+        font-weight: 600;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .cell .type-tag {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+      }
+      .owner-badge {
+        position: absolute;
+        right: 2px;
+        bottom: 2px;
+        max-width: 92%;
+        padding: 1px 4px;
+        border-radius: 5px;
+        background: rgba(15, 61, 46, 0.9);
+        color: #fff;
+        font-size: 6px;
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .cell.property-owned {
+        box-shadow:
+          inset 0 0 0 2px rgba(63, 125, 83, 0.75),
+          0 2px 0 rgba(0, 0, 0, 0.25);
+      }
+      .cell.active-cell {
+        transform: translateY(-3px) scale(1.05);
+        box-shadow:
+          0 8px 14px rgba(0, 0, 0, 0.4),
+          0 0 0 2px var(--brass-light);
+        z-index: 3;
+      }
+      .player-token {
+        position: absolute;
+        width: 20%;
+        height: 20%;
+        min-width: 8px;
+        min-height: 8px;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.4);
+        transition:
+          left 0.25s ease,
+          top 0.25s ease;
+        z-index: 5;
+        pointer-events: none;
+      }
+      .gm-panel {
+        grid-column: 2/7;
+        grid-row: 2/7;
+        border-radius: 8px;
+        background: radial-gradient(
+          circle at 30% 20%,
+          #16543f 0%,
+          var(--felt) 60%
+        );
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px;
+      }
+      .gm-avatar {
+        font-size: clamp(20px, 3vw, 30px);
+      }
+      .gm-bubble {
+        background: var(--ivory);
+        color: var(--ink);
+        border-radius: 9px;
+        padding: 7px 10px;
+        font-size: clamp(10px, 1.2vw, 13px);
+        text-align: center;
+        max-width: 88%;
+        min-height: 1.4em;
+      }
+      .dice {
+        width: clamp(32px, 5vw, 46px);
+        height: clamp(32px, 5vw, 46px);
+        background: var(--ivory);
+        border-radius: 8px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        padding: 5px;
+        gap: 2px;
+      }
+      .dice.rolling {
+        animation: roll 0.5s linear;
+      }
+      @keyframes roll {
+        0% {
+          transform: rotate(0);
+        }
+        50% {
+          transform: rotate(180deg) scale(1.1);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+      .pip {
+        border-radius: 50%;
+      }
+      .pip.active {
+        background: var(--ink);
+      }
 
-  /* Tourism popup */
-  .tourism-modal{
-    width:min(560px,94vw); max-height:min(86vh,760px); overflow:hidden;
-    transform:translateY(14px) scale(.97); opacity:.01;
-    transition:transform .24s cubic-bezier(.2,.75,.25,1), opacity .2s ease;
-    background:linear-gradient(160deg,#7b4a2a 0%,#3e2716 100%);
-    border:1px solid rgba(233,205,106,.5); border-radius:18px;
-    box-shadow:0 24px 70px rgba(0,0,0,.58); position:relative;
-    display:flex; flex-direction:column;
-  }
-  .modal-backdrop.on .tourism-modal{transform:translateY(0) scale(1);opacity:1;}
-  .tourism-close{
-    position:absolute; right:12px; top:12px; z-index:3; width:38px; height:38px;
-    border:1px solid rgba(255,255,255,.3); border-radius:50%; background:rgba(0,0,0,.45);
-    color:#fff; font-size:22px; cursor:pointer; line-height:1;
-  }
-  .tourism-hero{height:210px; background:linear-gradient(135deg,#1c5a44,#0a2b20); position:relative; overflow:hidden;}
-  .tourism-hero img{width:100%;height:100%;object-fit:cover;display:block;}
-  .tourism-hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.04),rgba(0,0,0,.68));pointer-events:none;}
-  .tourism-placeholder{height:100%;display:flex;align-items:center;justify-content:center;font-size:68px;background:radial-gradient(circle at 50% 20%,#2b7959,#0a2b20 75%);}
-  .tourism-title{position:absolute;left:20px;right:60px;bottom:16px;z-index:2;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);}
-  .tourism-title .eyebrow{font-size:10px;color:var(--brass-light);}
-  .tourism-title h2{margin:2px 0 0;font-family:'Fraunces',serif;font-size:clamp(24px,6vw,34px);}
-  .tourism-body{padding:18px 20px 20px;overflow:auto;}
-  .tourism-description{color:var(--ivory-dim);font-size:13px;line-height:1.7;margin:0 0 14px;}
-  .tourism-list{display:grid;gap:9px;margin:0;padding:0;list-style:none;}
-  .tourism-list li{display:flex;gap:10px;align-items:flex-start;background:rgba(0,0,0,.18);border:1px solid rgba(233,205,106,.16);padding:10px 11px;border-radius:10px;color:var(--ivory);font-size:13px;line-height:1.5;}
-  .tourism-list li::before{content:'📍';flex:none;}
-  .tourism-footer{display:flex;gap:9px;margin-top:16px;align-items:center;justify-content:space-between;}
-  .tourism-price{font-family:'IBM Plex Mono',monospace;color:var(--brass-light);font-size:12px;}
-  .tourism-close-btn{border:0;border-radius:9px;padding:10px 18px;background:linear-gradient(180deg,var(--brass-light),var(--brass));color:var(--ink);font-weight:700;cursor:pointer;}
-  .cell.property-cell{cursor:default;}
-.cell .tourism-detail-btn{margin-top:4px;width:100%;border:0;border-radius:6px;padding:5px 4px;font-size:10px;font-weight:800;line-height:1.1;cursor:pointer;background:rgba(255,255,255,.92);color:#2d2417;box-shadow:0 1px 3px rgba(0,0,0,.18);touch-action:manipulation;}
-.cell .tourism-detail-btn:hover{transform:translateY(-1px);}
-.cell .tourism-detail-btn:focus-visible{outline:2px solid #fff;outline-offset:1px;}
-@media (max-width:600px){.cell .tourism-detail-btn{font-size:9px;padding:4px 2px;border-radius:5px;}}
-  
-  .cell.property-cell:focus-visible{outline:2px solid var(--brass-light);outline-offset:2px;}
-  @media (max-width:600px){
-    .modal-backdrop{padding:8px;align-items:flex-end;}
-    .tourism-modal{width:100%;max-height:91vh;border-radius:18px 18px 10px 10px;}
-    .tourism-hero{height:185px;}
-    .tourism-body{padding:15px 15px 16px;}
-    .tourism-list li{font-size:12.5px;}
-    .tourism-footer{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(62,39,22,0),#3e2716 35%);padding-top:10px;}
-  }
-</style>
-</head>
-<body>
+      .side {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .panel {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(233, 205, 106, 0.25);
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      .panel h2 {
+        font-family: "Fraunces", serif;
+        font-size: 14px;
+        margin: 0 0 10px;
+        color: var(--brass-light);
+      }
+      .player-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        margin-bottom: 4px;
+        font-size: 12.5px;
+      }
+      .player-row.current {
+        background: rgba(233, 205, 106, 0.14);
+        box-shadow: inset 0 0 0 1px rgba(233, 205, 106, 0.4);
+      }
+      .player-row.offline {
+        opacity: 0.4;
+      }
+      .token-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .player-money {
+        font-family: "IBM Plex Mono", monospace;
+        color: var(--brass-light);
+        font-size: 11.5px;
+        margin-left: auto;
+      }
+      .roll-btn {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 9px;
+        background: linear-gradient(180deg, var(--brass-light), var(--brass));
+        color: var(--ink);
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .roll-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .log-feed {
+        max-height: 220px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 12px;
+      }
+      .log-feed div {
+        background: rgba(0, 0, 0, 0.2);
+        border-left: 2px solid var(--brass);
+        padding: 5px 7px;
+        border-radius: 0 6px 6px 0;
+        color: var(--ivory-dim);
+      }
+      .err {
+        color: #ffb4a8;
+        font-size: 12px;
+        text-align: center;
+        min-height: 16px;
+      }
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.62);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        padding: 16px;
+        transition:
+          opacity 0.22s ease,
+          visibility 0s linear 0.22s;
+      }
+      .modal-backdrop.on {
+        display: flex;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 0.22s ease;
+      }
+      .purchase-modal {
+        width: min(420px, 94vw);
+        background: linear-gradient(
+          160deg,
+          var(--wood) 0%,
+          var(--wood-dark) 100%
+        );
+        border: 1px solid rgba(233, 205, 106, 0.45);
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+        text-align: center;
+      }
+      .purchase-modal h2 {
+        margin: 0 0 8px;
+        font-family: "Fraunces", serif;
+        color: var(--brass-light);
+      }
+      .purchase-info {
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 10px;
+        padding: 12px;
+        margin: 12px 0;
+        line-height: 1.8;
+      }
+      .purchase-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+      }
+      .purchase-actions button {
+        padding: 11px;
+        border: 0;
+        border-radius: 9px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #buyBtn {
+        background: linear-gradient(180deg, var(--brass-light), var(--brass));
+        color: var(--ink);
+      }
+      #skipBtn {
+        background: #e8d9c1;
+        color: var(--ink);
+      }
+      .purchase-wait {
+        color: var(--ivory-dim);
+        font-size: 12px;
+        margin-top: 10px;
+      }
+      .property-panel {
+        max-height: 280px;
+        overflow: auto;
+      }
+      .property-item {
+        background: rgba(0, 0, 0, 0.18);
+        border-radius: 8px;
+        padding: 8px;
+        margin-bottom: 7px;
+        font-size: 11px;
+      }
+      .property-item strong {
+        display: block;
+        color: var(--ivory);
+        margin-bottom: 4px;
+      }
+      .property-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+        margin-top: 6px;
+      }
+      .property-actions button {
+        border: 0;
+        border-radius: 6px;
+        padding: 6px 5px;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .sell-btn {
+        background: #e8d9c1;
+        color: var(--ink);
+      }
+      .transfer-btn {
+        background: var(--brass-light);
+        color: var(--ink);
+      }
+      .property-item select {
+        width: 100%;
+        padding: 5px;
+        border-radius: 6px;
+        border: 0;
+        font-size: 10px;
+        margin-top: 4px;
+      }
+      .bankrupt-badge {
+        color: #ffb4a8;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .gameover-modal {
+        width: min(430px, 94vw);
+        background: linear-gradient(160deg, var(--wood), var(--wood-dark));
+        border: 1px solid rgba(233, 205, 106, 0.45);
+        border-radius: 16px;
+        padding: 24px;
+        text-align: center;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+      }
+      .gameover-modal h2 {
+        color: var(--brass-light);
+        font-family: "Fraunces", serif;
+        font-size: 28px;
+        margin: 0 0 10px;
+      }
+      .gameover-modal button {
+        margin-top: 14px;
+        border: 0;
+        border-radius: 9px;
+        padding: 10px 18px;
+        font-weight: 700;
+        cursor: pointer;
+      }
 
-<header>
-  <div class="eyebrow">Realtime · Socket.IO · Server-authoritative</div>
-  <h1>เกมเศรษฐี 7×7</h1>
-</header>
+      /* Tourism popup */
+      .tourism-modal {
+        width: min(560px, 94vw);
+        max-height: min(86vh, 760px);
+        overflow: hidden;
+        transform: translateY(14px) scale(0.97);
+        opacity: 0.01;
+        transition:
+          transform 0.24s cubic-bezier(0.2, 0.75, 0.25, 1),
+          opacity 0.2s ease;
+        background: linear-gradient(160deg, #7b4a2a 0%, #3e2716 100%);
+        border: 1px solid rgba(233, 205, 106, 0.5);
+        border-radius: 18px;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.58);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+      .modal-backdrop.on .tourism-modal {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+      .tourism-close {
+        position: absolute;
+        right: 12px;
+        top: 12px;
+        z-index: 3;
+        width: 38px;
+        height: 38px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.45);
+        color: #fff;
+        font-size: 22px;
+        cursor: pointer;
+        line-height: 1;
+      }
+      .tourism-hero {
+        height: 210px;
+        background: linear-gradient(135deg, #1c5a44, #0a2b20);
+        position: relative;
+        overflow: hidden;
+      }
+      .tourism-hero img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .tourism-hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, 0.04),
+          rgba(0, 0, 0, 0.68)
+        );
+        pointer-events: none;
+      }
+      .tourism-placeholder {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 68px;
+        background: radial-gradient(circle at 50% 20%, #2b7959, #0a2b20 75%);
+      }
+      .tourism-title {
+        position: absolute;
+        left: 20px;
+        right: 60px;
+        bottom: 16px;
+        z-index: 2;
+        color: #fff;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      }
+      .tourism-title .eyebrow {
+        font-size: 10px;
+        color: var(--brass-light);
+      }
+      .tourism-title h2 {
+        margin: 2px 0 0;
+        font-family: "Fraunces", serif;
+        font-size: clamp(24px, 6vw, 34px);
+      }
+      .tourism-body {
+        padding: 18px 20px 20px;
+        overflow: auto;
+      }
+      .tourism-description {
+        color: var(--ivory-dim);
+        font-size: 13px;
+        line-height: 1.7;
+        margin: 0 0 14px;
+      }
+      .tourism-list {
+        display: grid;
+        gap: 9px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .tourism-list li {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        background: rgba(0, 0, 0, 0.18);
+        border: 1px solid rgba(233, 205, 106, 0.16);
+        padding: 10px 11px;
+        border-radius: 10px;
+        color: var(--ivory);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .tourism-list li::before {
+        content: "📍";
+        flex: none;
+      }
+      .tourism-footer {
+        display: flex;
+        gap: 9px;
+        margin-top: 16px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .tourism-price {
+        font-family: "IBM Plex Mono", monospace;
+        color: var(--brass-light);
+        font-size: 12px;
+      }
+      .tourism-close-btn {
+        border: 0;
+        border-radius: 9px;
+        padding: 10px 18px;
+        background: linear-gradient(180deg, var(--brass-light), var(--brass));
+        color: var(--ink);
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .cell.property-cell {
+        cursor: default;
+      }
+      .cell .tourism-detail-btn {
+        margin-top: 4px;
+        width: 100%;
+        border: 0;
+        border-radius: 6px;
+        padding: 5px 4px;
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 1.1;
+        cursor: pointer;
+        background: rgba(255, 255, 255, 0.92);
+        color: #2d2417;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+        touch-action: manipulation;
+      }
+      .cell .tourism-detail-btn:hover {
+        transform: translateY(-1px);
+      }
+      .cell .tourism-detail-btn:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 1px;
+      }
+      @media (max-width: 600px) {
+        .cell .tourism-detail-btn {
+          font-size: 9px;
+          padding: 4px 2px;
+          border-radius: 5px;
+        }
+      }
 
-<div class="join-card" id="joinCard">
-  <p style="margin:0 0 8px;font-size:13px;color:var(--ivory-dim)">ใส่ชื่อเพื่อเข้าร่วมโต๊ะ</p>
-  <input id="nameInput" placeholder="ชื่อผู้เล่น" maxlength="20">
-  <button id="joinBtn">เข้าร่วมเกม</button>
-</div>
+      .cell.property-cell:focus-visible {
+        outline: 2px solid var(--brass-light);
+        outline-offset: 2px;
+      }
+      @media (max-width: 600px) {
+        .modal-backdrop {
+          padding: 8px;
+          align-items: flex-end;
+        }
+        .tourism-modal {
+          width: 100%;
+          max-height: 91vh;
+          border-radius: 18px 18px 10px 10px;
+        }
+        .tourism-hero {
+          height: 185px;
+        }
+        .tourism-body {
+          padding: 15px 15px 16px;
+        }
+        .tourism-list li {
+          font-size: 12.5px;
+        }
+        .tourism-footer {
+          position: sticky;
+          bottom: 0;
+          background: linear-gradient(180deg, rgba(62, 39, 22, 0), #3e2716 35%);
+          padding-top: 10px;
+        }
+      }
 
-<div class="stage" id="stage">
-  <div class="board-wrapper">
-    <div class="board-frame">
-      <div class="board" id="board">
-        <div class="gm-panel">
-          <div class="gm-avatar">🎙️</div>
-          <div class="dice" id="dice"></div>
-          <div class="gm-bubble" id="gmBubble">รอผู้เล่นทอยลูกเต๋า...</div>
+      body::before,
+      body::after {
+        content: "";
+        position: fixed;
+        inset: auto;
+        pointer-events: none;
+        z-index: -1;
+        filter: blur(40px);
+        opacity: 0.7;
+      }
+      body::before {
+        width: 320px;
+        height: 320px;
+        top: -80px;
+        left: -80px;
+        background: radial-gradient(circle, #3f7d53 0%, transparent 70%);
+      }
+      body::after {
+        width: 360px;
+        height: 360px;
+        bottom: -120px;
+        right: -120px;
+        background: radial-gradient(circle, #c9a227 0%, transparent 72%);
+      }
+      body {
+        position: relative;
+        overflow-x: hidden;
+      }
+      header {
+        width: min(760px, 100%);
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(233, 205, 106, 0.2);
+        border-radius: 24px;
+        padding: 18px 22px;
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.25);
+      }
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 0.24em;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      }
+      h1 {
+        margin: 6px 0 0;
+        letter-spacing: 0.3px;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+      }
+      .join-card {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(233, 205, 106, 0.3);
+        background: linear-gradient(
+          145deg,
+          rgba(107, 66, 38, 0.98),
+          rgba(62, 39, 22, 0.98)
+        );
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+      }
+      .join-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          120deg,
+          rgba(255, 255, 255, 0.16),
+          transparent 40%,
+          rgba(255, 255, 255, 0.06)
+        );
+        pointer-events: none;
+      }
+      .join-card input {
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.08);
+      }
+      .join-card button,
+      .roll-btn,
+      #buyBtn,
+      .tourism-close-btn,
+      .gameover-modal button {
+        position: relative;
+        overflow: hidden;
+        transition:
+          transform 0.18s ease,
+          box-shadow 0.18s ease,
+          filter 0.18s ease;
+      }
+      .join-card button:hover,
+      .roll-btn:hover,
+      #buyBtn:hover,
+      .tourism-close-btn:hover,
+      .gameover-modal button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.22);
+        filter: brightness(1.03);
+      }
+      .stage {
+        margin-top: 4px;
+        align-items: start;
+      }
+      .board-wrapper {
+        position: relative;
+      }
+      .board-frame {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(233, 205, 106, 0.3);
+        background: linear-gradient(
+          145deg,
+          rgba(107, 66, 38, 0.98),
+          rgba(62, 39, 22, 0.98)
+        );
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      }
+      .board-frame::before {
+        content: "";
+        position: absolute;
+        inset: 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        pointer-events: none;
+      }
+      .board {
+        box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.35);
+      }
+      .cell {
+        border: 1px solid rgba(17, 41, 31, 0.06);
+      }
+      .cell:hover {
+        transform: translateY(-3px) scale(1.01);
+        box-shadow:
+          0 8px 16px rgba(0, 0, 0, 0.28),
+          0 0 0 2px rgba(233, 205, 106, 0.35);
+      }
+      .panel {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(
+          150deg,
+          rgba(255, 255, 255, 0.08),
+          rgba(255, 255, 255, 0.04)
+        );
+        border: 1px solid rgba(233, 205, 106, 0.24);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+      }
+      .panel::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--brass-light),
+          transparent
+        );
+      }
+      .player-row {
+        transition:
+          transform 0.18s ease,
+          background-color 0.18s ease;
+      }
+      .player-row:hover {
+        transform: translateX(2px);
+        background: rgba(233, 205, 106, 0.14);
+      }
+      .token-dot {
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+      }
+      .property-item {
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+      .log-feed div {
+        background: rgba(0, 0, 0, 0.24);
+        border-left-width: 3px;
+      }
+      .purchase-modal,
+      .gameover-modal,
+      .tourism-modal {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(233, 205, 106, 0.35);
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.4);
+      }
+      .purchase-modal::before,
+      .tourism-modal::before,
+      .gameover-modal::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          140deg,
+          rgba(255, 255, 255, 0.12),
+          transparent 36%,
+          rgba(255, 255, 255, 0.06)
+        );
+        pointer-events: none;
+      }
+      .modal-backdrop {
+        backdrop-filter: blur(10px);
+      }
+      .tourism-hero {
+        box-shadow: inset 0 -70px 70px rgba(0, 0, 0, 0.25);
+      }
+      .tourism-title {
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.28);
+        left: 14px;
+        right: 14px;
+        bottom: 12px;
+      }
+      .tourism-list li {
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      }
+      *::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      *::-webkit-scrollbar-thumb {
+        background: rgba(233, 205, 106, 0.35);
+        border-radius: 999px;
+      }
+      *::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="eyebrow">Realtime · Socket.IO · Server-authoritative</div>
+      <h1>เกมเศรษฐี 7×7</h1>
+    </header>
+
+    <div class="join-card" id="joinCard">
+      <p style="margin: 0 0 8px; font-size: 13px; color: var(--ivory-dim)">
+        ใส่ชื่อเพื่อเข้าร่วมโต๊ะ
+      </p>
+      <input id="nameInput" placeholder="ชื่อผู้เล่น" maxlength="20" />
+      <button id="joinBtn">เข้าร่วมเกม</button>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="board-wrapper">
+        <div class="board-frame">
+          <div class="board" id="board">
+            <div class="gm-panel">
+              <div class="gm-avatar">🎙️</div>
+              <div class="dice" id="dice"></div>
+              <div class="gm-bubble" id="gmBubble">รอผู้เล่นทอยลูกเต๋า...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="panel">
+          <h2>ผู้เล่นบนโต๊ะ</h2>
+          <div id="playerList"></div>
+          <button class="roll-btn" id="rollBtn">🎲 ทอยลูกเต๋า</button>
+          <div class="err" id="errMsg"></div>
+        </div>
+        <div class="panel property-panel">
+          <h2>🏠 ทรัพย์สินของฉัน</h2>
+          <div id="myProperties">
+            <div style="font-size: 12px; color: var(--ivory-dim)">
+              ยังไม่มีทรัพย์สิน
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Game Master Log</h2>
+          <div class="log-feed" id="logFeed"></div>
         </div>
       </div>
     </div>
-  </div>
-  <div class="side">
-    <div class="panel">
-      <h2>ผู้เล่นบนโต๊ะ</h2>
-      <div id="playerList"></div>
-      <button class="roll-btn" id="rollBtn">🎲 ทอยลูกเต๋า</button>
-      <div class="err" id="errMsg"></div>
-    </div>
-    <div class="panel property-panel">
-      <h2>🏠 ทรัพย์สินของฉัน</h2>
-      <div id="myProperties"><div style="font-size:12px;color:var(--ivory-dim)">ยังไม่มีทรัพย์สิน</div></div>
-    </div>
-    <div class="panel">
-      <h2>Game Master Log</h2>
-      <div class="log-feed" id="logFeed"></div>
-    </div>
-  </div>
-</div>
 
-<div class="modal-backdrop" id="purchaseBackdrop">
-  <div class="purchase-modal">
-    <h2>🏠 ซื้อทรัพย์สิน</h2>
-    <div class="purchase-info" id="purchaseInfo">กำลังโหลด...</div>
-    <div class="purchase-actions">
-      <button id="buyBtn">🛒 ซื้อทรัพย์สิน</button>
-      <button id="skipBtn">➡️ ไม่ซื้อ</button>
-    </div>
-    <div class="purchase-wait" id="purchaseWait"></div>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="tourismBackdrop" aria-hidden="true">
-  <div class="tourism-modal" role="dialog" aria-modal="true" aria-labelledby="tourismTitle">
-    <button class="tourism-close" id="tourismClose" aria-label="ปิดหน้าต่าง">×</button>
-    <div class="tourism-hero">
-      <div class="tourism-placeholder" id="tourismPlaceholder">🏞️</div>
-      <img id="tourismImage" alt="รูปสถานที่ท่องเที่ยว" style="display:none">
-      <div class="tourism-title">
-        <div class="eyebrow">เที่ยวร้อยเอ็ด · 20 อำเภอ</div>
-        <h2 id="tourismTitle">อำเภอ</h2>
+    <div class="modal-backdrop" id="purchaseBackdrop">
+      <div class="purchase-modal">
+        <h2>🏠 ซื้อทรัพย์สิน</h2>
+        <div class="purchase-info" id="purchaseInfo">กำลังโหลด...</div>
+        <div class="purchase-actions">
+          <button id="buyBtn">🛒 ซื้อทรัพย์สิน</button>
+          <button id="skipBtn">➡️ ไม่ซื้อ</button>
+        </div>
+        <div class="purchase-wait" id="purchaseWait"></div>
       </div>
     </div>
-    <div class="tourism-body">
-      <p class="tourism-description" id="tourismDescription"></p>
-      <ul class="tourism-list" id="tourismList"></ul>
-      <div class="tourism-footer">
-        <div class="tourism-price" id="tourismPrice"></div>
-        <button class="tourism-close-btn" id="tourismCloseBtn">ปิด</button>
+
+    <div class="modal-backdrop" id="tourismBackdrop" aria-hidden="true">
+      <div
+        class="tourism-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tourismTitle"
+      >
+        <button
+          class="tourism-close"
+          id="tourismClose"
+          aria-label="ปิดหน้าต่าง"
+        >
+          ×
+        </button>
+        <div class="tourism-hero">
+          <div class="tourism-placeholder" id="tourismPlaceholder">🏞️</div>
+          <img
+            id="tourismImage"
+            alt="รูปสถานที่ท่องเที่ยว"
+            style="display: none"
+          />
+          <div class="tourism-title">
+            <div class="eyebrow">เที่ยวร้อยเอ็ด · 20 อำเภอ</div>
+            <h2 id="tourismTitle">อำเภอ</h2>
+          </div>
+        </div>
+        <div class="tourism-body">
+          <p class="tourism-description" id="tourismDescription"></p>
+          <ul class="tourism-list" id="tourismList"></ul>
+          <div class="tourism-footer">
+            <div class="tourism-price" id="tourismPrice"></div>
+            <button class="tourism-close-btn" id="tourismCloseBtn">ปิด</button>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
-</div>
 
-<div class="modal-backdrop" id="gameOverBackdrop">
-  <div class="gameover-modal">
-    <div style="font-size:44px">🏆</div>
-    <h2>จบเกม!</h2>
-    <div id="gameOverText">กำลังสรุปผล...</div>
-    <button id="gameOverClose">ปิดหน้าต่าง</button>
-  </div>
-</div>
+    <div class="modal-backdrop" id="gameOverBackdrop">
+      <div class="gameover-modal">
+        <div style="font-size: 44px">🏆</div>
+        <h2>จบเกม!</h2>
+        <div id="gameOverText">กำลังสรุปผล...</div>
+        <button id="gameOverClose">ปิดหน้าต่าง</button>
+      </div>
+    </div>
 
-<script>
-let socket = null;
-let MY_ID = null;
-let CELL_TYPES = {};
-let CELLS = [];
-const PLAYER_TOKEN_KEY = 'boardGamePlayerToken';
-const PLAYER_TOKEN = sessionStorage.getItem(PLAYER_TOKEN_KEY) || (crypto.randomUUID ? crypto.randomUUID() : 'player-' + Date.now() + '-' + Math.random().toString(36).slice(2));
-sessionStorage.setItem(PLAYER_TOKEN_KEY, PLAYER_TOKEN);
+    <script>
+      let socket = null;
+      let MY_ID = null;
+      let CELL_TYPES = {};
+      let CELLS = [];
+      const PLAYER_TOKEN_KEY = "boardGamePlayerToken";
+      const PLAYER_TOKEN =
+        sessionStorage.getItem(PLAYER_TOKEN_KEY) ||
+        (crypto.randomUUID
+          ? crypto.randomUUID()
+          : "player-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+      sessionStorage.setItem(PLAYER_TOKEN_KEY, PLAYER_TOKEN);
 
-function rowCol(pos){
-  if(pos<=7) return {row:0,col:pos-1};
-  if(pos<=12) return {row:pos-7,col:6};
-  if(pos<=19) return {row:6,col:19-pos};
-  return {row:25-pos,col:0};
-}
+      function rowCol(pos) {
+        if (pos <= 7) return { row: 0, col: pos - 1 };
+        if (pos <= 12) return { row: pos - 7, col: 6 };
+        if (pos <= 19) return { row: 6, col: 19 - pos };
+        return { row: 25 - pos, col: 0 };
+      }
 
+      async function loadBoardData() {
+        CELL_TYPES = await fetch("/api/cell-types").then((r) => r.json());
+        CELLS = await fetch("/api/board/default/cells").then((r) => r.json());
+      }
 
-async function loadBoardData(){
-  CELL_TYPES = await fetch('/api/cell-types').then(r => r.json());
-  CELLS = await fetch('/api/board/default/cells').then(r => r.json());
-}
+      // ข้อมูลท่องเที่ยวมาจากฐานข้อมูลช่องเดียวกับหน้า Admin โดยตรง
+      // ทุกครั้งที่เปิด Popup จะดึงข้อมูลล่าสุดจาก /api/board/default/cells
+      async function getLatestCell(cellId) {
+        const response = await fetch("/api/board/default/cells", {
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error("โหลดข้อมูลช่องไม่สำเร็จ");
+        const cells = await response.json();
+        return cells.find((c) => c.id === cellId) || null;
+      }
 
-// ข้อมูลท่องเที่ยวมาจากฐานข้อมูลช่องเดียวกับหน้า Admin โดยตรง
-// ทุกครั้งที่เปิด Popup จะดึงข้อมูลล่าสุดจาก /api/board/default/cells
-async function getLatestCell(cellId){
-  const response = await fetch('/api/board/default/cells', { cache: 'no-store' });
-  if(!response.ok) throw new Error('โหลดข้อมูลช่องไม่สำเร็จ');
-  const cells = await response.json();
-  return cells.find(c => c.id === cellId) || null;
-}
+      let popupRequestId = 0;
+      let popupLastCellId = null;
 
-let popupRequestId = 0;
-let popupLastCellId = null;
+      async function openTourismPopup(cell) {
+        if (!cell) return;
+        const requestId = ++popupRequestId;
+        popupLastCellId = cell.id;
 
-async function openTourismPopup(cell){
-  if(!cell) return;
-  const requestId = ++popupRequestId;
-  popupLastCellId = cell.id;
+        const backdrop = document.getElementById("tourismBackdrop");
+        const title = document.getElementById("tourismTitle");
+        const desc = document.getElementById("tourismDescription");
+        const list = document.getElementById("tourismList");
+        const price = document.getElementById("tourismPrice");
+        const img = document.getElementById("tourismImage");
+        const placeholder = document.getElementById("tourismPlaceholder");
+        const eyebrow = backdrop.querySelector(".tourism-title .eyebrow");
 
-  const backdrop = document.getElementById('tourismBackdrop');
-  const title = document.getElementById('tourismTitle');
-  const desc = document.getElementById('tourismDescription');
-  const list = document.getElementById('tourismList');
-  const price = document.getElementById('tourismPrice');
-  const img = document.getElementById('tourismImage');
-  const placeholder = document.getElementById('tourismPlaceholder');
-  const eyebrow = backdrop.querySelector('.tourism-title .eyebrow');
+        // ทุกช่องบนกระดานเปิด Popup ได้ ไม่ว่าจะเป็นอำเภอ, START, EVENT, TAX หรือ BANK
+        backdrop.classList.add("on");
+        backdrop.setAttribute("aria-hidden", "false");
+        eyebrow.textContent =
+          cell.type === "PROPERTY"
+            ? "เที่ยวร้อยเอ็ด · จุดท่องเที่ยว"
+            : cell.type === "START"
+              ? "เที่ยวร้อยเอ็ด · จุดเริ่มต้น"
+              : "เที่ยวร้อยเอ็ด · ช่องพิเศษ";
+        title.textContent = cell.name || "ข้อมูลช่อง";
+        desc.textContent = "กำลังโหลดข้อมูลล่าสุดจาก Admin...";
+        list.innerHTML = "<li>กำลังโหลดข้อมูล...</li>";
+        price.textContent = "";
+        img.style.display = "none";
+        placeholder.style.display = "flex";
 
-  // ทุกช่องบนกระดานเปิด Popup ได้ ไม่ว่าจะเป็นอำเภอ, START, EVENT, TAX หรือ BANK
-  backdrop.classList.add('on');
-  backdrop.setAttribute('aria-hidden','false');
-  eyebrow.textContent = cell.type === 'PROPERTY'
-    ? 'เที่ยวร้อยเอ็ด · จุดท่องเที่ยว'
-    : (cell.type === 'START' ? 'เที่ยวร้อยเอ็ด · จุดเริ่มต้น' : 'เที่ยวร้อยเอ็ด · ช่องพิเศษ');
-  title.textContent = cell.name || 'ข้อมูลช่อง';
-  desc.textContent = 'กำลังโหลดข้อมูลล่าสุดจาก Admin...';
-  list.innerHTML = '<li>กำลังโหลดข้อมูล...</li>';
-  price.textContent = '';
-  img.style.display = 'none';
-  placeholder.style.display = 'flex';
+        let latest = cell;
+        try {
+          latest = (await getLatestCell(cell.id)) || cell;
+        } catch (error) {
+          console.warn("ใช้ข้อมูลในเกมแทนข้อมูลล่าสุด:", error);
+        }
+        if (requestId !== popupRequestId) return;
 
-  let latest = cell;
-  try {
-    latest = await getLatestCell(cell.id) || cell;
-  } catch (error) {
-    console.warn('ใช้ข้อมูลในเกมแทนข้อมูลล่าสุด:', error);
-  }
-  if(requestId !== popupRequestId) return;
+        const typeLabel =
+          {
+            PROPERTY: "สถานที่ท่องเที่ยว",
+            START: "จุดเริ่มต้น",
+            EVENT: "เหตุการณ์",
+            TAX: "ค่าผ่านทาง",
+            PENALTY: "บทลงโทษ",
+            BONUS: "โบนัส",
+            BANK: "ธนาคาร",
+            FORWARD: "เดินหน้า",
+            BACKWARD: "ถอยหลัง",
+            TELEPORT: "วาร์ป",
+          }[latest.type] || "ข้อมูลช่อง";
 
-  const typeLabel = ({
-    PROPERTY:'สถานที่ท่องเที่ยว',
-    START:'จุดเริ่มต้น',
-    EVENT:'เหตุการณ์',
-    TAX:'ค่าผ่านทาง',
-    PENALTY:'บทลงโทษ',
-    BONUS:'โบนัส',
-    BANK:'ธนาคาร',
-    FORWARD:'เดินหน้า',
-    BACKWARD:'ถอยหลัง',
-    TELEPORT:'วาร์ป'
-  })[latest.type] || 'ข้อมูลช่อง';
+        eyebrow.textContent =
+          latest.type === "PROPERTY"
+            ? "เที่ยวร้อยเอ็ด · จุดท่องเที่ยว"
+            : `เที่ยวร้อยเอ็ด · ${typeLabel}`;
+        title.textContent = latest.name || "ข้อมูลช่อง";
 
-  eyebrow.textContent = latest.type === 'PROPERTY'
-    ? 'เที่ยวร้อยเอ็ด · จุดท่องเที่ยว'
-    : `เที่ยวร้อยเอ็ด · ${typeLabel}`;
-  title.textContent = latest.name || 'ข้อมูลช่อง';
+        desc.textContent =
+          latest.description ||
+          (latest.type === "PROPERTY"
+            ? "สำรวจสถานที่ท่องเที่ยวของอำเภอนี้"
+            : "ข้อมูลของช่องนี้ในเกมเศรษฐีเที่ยวร้อยเอ็ด");
 
-  desc.textContent = latest.description || (
-    latest.type === 'PROPERTY'
-      ? 'สำรวจสถานที่ท่องเที่ยวของอำเภอนี้'
-      : 'ข้อมูลของช่องนี้ในเกมเศรษฐีเที่ยวร้อยเอ็ด'
-  );
+        let items = Array.isArray(latest.attractions)
+          ? latest.attractions.filter(Boolean).map(String)
+          : [];
 
-  let items = Array.isArray(latest.attractions)
-    ? latest.attractions.filter(Boolean).map(String)
-    : [];
+        // ช่องที่ไม่ใช่อำเภอให้ Popup แสดงรายละเอียดเอฟเฟกต์ด้วย
+        if (!items.length && latest.type !== "PROPERTY") {
+          const effect = Number(latest.effect_value);
+          const steps = Number(latest.effect_steps);
+          if (Number.isFinite(effect) && effect !== 0) {
+            items.push(
+              effect > 0
+                ? `รับเงินโบนัส ฿${effect.toLocaleString()}`
+                : `จ่ายเงิน ฿${Math.abs(effect).toLocaleString()}`,
+            );
+          }
+          if (Number.isFinite(steps) && steps !== 0) {
+            items.push(
+              steps > 0
+                ? `เดินหน้า ${steps} ช่อง`
+                : `ถอยหลัง ${Math.abs(steps)} ช่อง`,
+            );
+          }
+        }
 
-  // ช่องที่ไม่ใช่อำเภอให้ Popup แสดงรายละเอียดเอฟเฟกต์ด้วย
-  if(!items.length && latest.type !== 'PROPERTY'){
-    const effect = Number(latest.effect_value);
-    const steps = Number(latest.effect_steps);
-    if(Number.isFinite(effect) && effect !== 0){
-      items.push(effect > 0
-        ? `รับเงินโบนัส ฿${effect.toLocaleString()}`
-        : `จ่ายเงิน ฿${Math.abs(effect).toLocaleString()}`);
-    }
-    if(Number.isFinite(steps) && steps !== 0){
-      items.push(steps > 0
-        ? `เดินหน้า ${steps} ช่อง`
-        : `ถอยหลัง ${Math.abs(steps)} ช่อง`);
-    }
-  }
+        list.innerHTML = "";
+        if (items.length) {
+          items.forEach((item) => {
+            const li = document.createElement("li");
+            li.textContent = item;
+            list.appendChild(li);
+          });
+        } else {
+          const li = document.createElement("li");
+          li.textContent =
+            latest.type === "PROPERTY"
+              ? "ยังไม่มีข้อมูลสถานที่ท่องเที่ยว — เพิ่มได้จากหน้า Admin"
+              : "ช่องนี้ยังไม่มีรายละเอียดเพิ่มเติม";
+          list.appendChild(li);
+        }
 
-  list.innerHTML = '';
-  if(items.length){
-    items.forEach(item => {
-      const li = document.createElement('li');
-      li.textContent = item;
-      list.appendChild(li);
-    });
-  } else {
-    const li = document.createElement('li');
-    li.textContent = latest.type === 'PROPERTY'
-      ? 'ยังไม่มีข้อมูลสถานที่ท่องเที่ยว — เพิ่มได้จากหน้า Admin'
-      : 'ช่องนี้ยังไม่มีรายละเอียดเพิ่มเติม';
-    list.appendChild(li);
-  }
+        if (latest.type === "PROPERTY" && latest.price != null) {
+          price.textContent = `ราคาทรัพย์สิน ฿${Number(latest.price).toLocaleString()} · ค่าเช่า ฿${Number(latest.rent_base || 0).toLocaleString()}`;
+        } else if (
+          latest.type === "TAX" ||
+          latest.type === "PENALTY" ||
+          latest.type === "BONUS"
+        ) {
+          const amount = Number(latest.effect_value);
+          price.textContent =
+            Number.isFinite(amount) && amount !== 0
+              ? `ผลกระทบเงิน ฿${Math.abs(amount).toLocaleString()}`
+              : "";
+        } else {
+          price.textContent = "";
+        }
 
-  if(latest.type === 'PROPERTY' && latest.price != null){
-    price.textContent =
-      `ราคาทรัพย์สิน ฿${Number(latest.price).toLocaleString()} · ค่าเช่า ฿${Number(latest.rent_base||0).toLocaleString()}`;
-  } else if(latest.type === 'TAX' || latest.type === 'PENALTY' || latest.type === 'BONUS'){
-    const amount = Number(latest.effect_value);
-    price.textContent = Number.isFinite(amount) && amount !== 0
-      ? `ผลกระทบเงิน ฿${Math.abs(amount).toLocaleString()}`
-      : '';
-  } else {
-    price.textContent = '';
-  }
+        img.style.display = "none";
+        placeholder.style.display = "flex";
+        if (latest.image_url) {
+          img.onload = () => {
+            placeholder.style.display = "none";
+            img.style.display = "block";
+          };
+          img.onerror = () => {
+            img.style.display = "none";
+            placeholder.style.display = "flex";
+          };
+          img.src = latest.image_url;
+        }
+      }
 
-  img.style.display = 'none';
-  placeholder.style.display = 'flex';
-  if(latest.image_url){
-    img.onload = () => { placeholder.style.display='none'; img.style.display='block'; };
-    img.onerror = () => { img.style.display='none'; placeholder.style.display='flex'; };
-    img.src = latest.image_url;
-  }
-}
+      function closeTourismPopup() {
+        popupRequestId++;
+        popupLastCellId = null;
+        const backdrop = document.getElementById("tourismBackdrop");
+        backdrop.classList.remove("on");
+        backdrop.setAttribute("aria-hidden", "true");
+      }
 
-function closeTourismPopup(){
-  popupRequestId++;
-  popupLastCellId = null;
-  const backdrop=document.getElementById('tourismBackdrop');
-  backdrop.classList.remove('on');
-  backdrop.setAttribute('aria-hidden','true');
-}
-
-function renderBoard(){
-  const board = document.getElementById('board');
-  document.querySelectorAll('.cell').forEach(c => c.remove());
-  CELLS.sort((a,b)=>a.position-b.position).forEach(cell => {
-    const { row, col } = rowCol(cell.position);
-    const meta = CELL_TYPES[cell.type] || {};
-    const div = document.createElement('div');
-    // Popup จะเปิดเฉพาะเมื่อกดปุ่ม "รายละเอียด" เท่านั้น เพื่อไม่ให้เมาส์/การเดินหมากเปิดเอง
-    div.className = 'cell property-cell';
-    div.dataset.cellId = cell.id;
-    div.tabIndex = 0;
-    div.setAttribute('role','button');
-    div.setAttribute('aria-label',`ดูข้อมูล ${cell.name}`);
-    div.id = 'cell-' + cell.position;
-    div.style.gridRow = row+1;
-    div.style.gridColumn = col+1;
-    div.innerHTML = `
-      <span class="type-tag" style="background:${meta.color||'#999'}"></span>
+      function renderBoard() {
+        const board = document.getElementById("board");
+        document.querySelectorAll(".cell").forEach((c) => c.remove());
+        CELLS.sort((a, b) => a.position - b.position).forEach((cell) => {
+          const { row, col } = rowCol(cell.position);
+          const meta = CELL_TYPES[cell.type] || {};
+          const div = document.createElement("div");
+          // Popup จะเปิดเฉพาะเมื่อกดปุ่ม "รายละเอียด" เท่านั้น เพื่อไม่ให้เมาส์/การเดินหมากเปิดเอง
+          div.className = "cell property-cell";
+          div.dataset.cellId = cell.id;
+          div.tabIndex = 0;
+          div.setAttribute("role", "button");
+          div.setAttribute("aria-label", `ดูข้อมูล ${cell.name}`);
+          div.id = "cell-" + cell.position;
+          div.style.gridRow = row + 1;
+          div.style.gridColumn = col + 1;
+          div.innerHTML = `
+      <span class="type-tag" style="background:${meta.color || "#999"}"></span>
       <span class="icon"></span>
       <span class="name"></span>
       <span class="owner-badge" style="display:none"></span>
       <button type="button" class="tourism-detail-btn" data-tourism-detail="${cell.id}" aria-label="ดูรายละเอียด ${cell.name}">📍 รายละเอียด</button>
     `;
-    div.querySelector('.icon').textContent = meta.icon || '❔';
-    div.querySelector('.name').textContent = cell.name;
-    board.appendChild(div);
-  });
-}
+          div.querySelector(".icon").textContent = meta.icon || "❔";
+          div.querySelector(".name").textContent = cell.name;
+          board.appendChild(div);
+        });
+      }
 
-// เปิด Popup เฉพาะเมื่อผู้เล่นกดปุ่ม "📍 รายละเอียด" ในช่องเท่านั้น
-// ไม่เปิดจาก hover, pointerover, pointerup หรือการแตะส่วนอื่นของช่อง
-const boardEl = document.getElementById('board');
-boardEl.addEventListener('click', (event) => {
-  const detailBtn = event.target.closest?.('[data-tourism-detail]');
-  if(!detailBtn || !boardEl.contains(detailBtn)) return;
-  const cell = CELLS.find(c => c.id === detailBtn.dataset.tourismDetail);
-  if(!cell) return;
-  event.preventDefault();
-  event.stopPropagation();
-  openTourismPopup(cell);
-});
+      // เปิด Popup เฉพาะเมื่อผู้เล่นกดปุ่ม "📍 รายละเอียด" ในช่องเท่านั้น
+      // ไม่เปิดจาก hover, pointerover, pointerup หรือการแตะส่วนอื่นของช่อง
+      const boardEl = document.getElementById("board");
+      boardEl.addEventListener("click", (event) => {
+        const detailBtn = event.target.closest?.("[data-tourism-detail]");
+        if (!detailBtn || !boardEl.contains(detailBtn)) return;
+        const cell = CELLS.find(
+          (c) => c.id === detailBtn.dataset.tourismDetail,
+        );
+        if (!cell) return;
+        event.preventDefault();
+        event.stopPropagation();
+        openTourismPopup(cell);
+      });
 
-const PIP_LAYOUTS = { 1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8] };
-function renderDice(value){
-  const el = document.getElementById('dice');
-  el.innerHTML = '';
-  const active = PIP_LAYOUTS[value] || [];
-  for(let i=0;i<9;i++){
-    const p = document.createElement('div');
-    p.className = 'pip' + (active.includes(i)?' active':'');
-    el.appendChild(p);
-  }
-}
-renderDice(1);
+      const PIP_LAYOUTS = {
+        1: [4],
+        2: [0, 8],
+        3: [0, 4, 8],
+        4: [0, 2, 6, 8],
+        5: [0, 2, 4, 6, 8],
+        6: [0, 2, 3, 5, 6, 8],
+      };
+      function renderDice(value) {
+        const el = document.getElementById("dice");
+        el.innerHTML = "";
+        const active = PIP_LAYOUTS[value] || [];
+        for (let i = 0; i < 9; i++) {
+          const p = document.createElement("div");
+          p.className = "pip" + (active.includes(i) ? " active" : "");
+          el.appendChild(p);
+        }
+      }
+      renderDice(1);
 
-function renderOwnership(state){
-  document.querySelectorAll('.owner-badge').forEach(el => { el.textContent = ''; el.style.display = 'none'; });
-  document.querySelectorAll('.cell.property-owned').forEach(el => el.classList.remove('property-owned'));
-  (state.properties || []).forEach(prop => {
-    const cellEl = document.getElementById('cell-' + (CELLS.find(c => c.id === prop.cellId)?.position || ''));
-    if(!cellEl || !prop.ownerName) return;
-    const badge = cellEl.querySelector('.owner-badge');
-    badge.textContent = '🏠 ' + prop.ownerName;
-    badge.style.display = 'block';
-    cellEl.classList.add('property-owned');
-  });
-}
+      function renderOwnership(state) {
+        document.querySelectorAll(".owner-badge").forEach((el) => {
+          el.textContent = "";
+          el.style.display = "none";
+        });
+        document
+          .querySelectorAll(".cell.property-owned")
+          .forEach((el) => el.classList.remove("property-owned"));
+        (state.properties || []).forEach((prop) => {
+          const cellEl = document.getElementById(
+            "cell-" + (CELLS.find((c) => c.id === prop.cellId)?.position || ""),
+          );
+          if (!cellEl || !prop.ownerName) return;
+          const badge = cellEl.querySelector(".owner-badge");
+          badge.textContent = "🏠 " + prop.ownerName;
+          badge.style.display = "block";
+          cellEl.classList.add("property-owned");
+        });
+      }
 
-function renderPurchaseOffer(offer){
-  const backdrop = document.getElementById('purchaseBackdrop');
-  if(!offer){ backdrop.classList.remove('on'); return; }
-  document.getElementById('purchaseInfo').innerHTML = `
+      function renderPurchaseOffer(offer) {
+        const backdrop = document.getElementById("purchaseBackdrop");
+        if (!offer) {
+          backdrop.classList.remove("on");
+          return;
+        }
+        document.getElementById("purchaseInfo").innerHTML = `
     <strong>${escapeHtml(offer.name)}</strong><br>
-    ราคา <b>฿${Number(offer.price||0).toLocaleString()}</b><br>
-    ค่าเช่า <b>฿${Number(offer.rent||0).toLocaleString()}</b>
+    ราคา <b>฿${Number(offer.price || 0).toLocaleString()}</b><br>
+    ค่าเช่า <b>฿${Number(offer.rent || 0).toLocaleString()}</b>
   `;
-  const mine = offer.playerId === MY_ID;
-  document.getElementById('buyBtn').disabled = !mine;
-  document.getElementById('skipBtn').disabled = !mine;
-  document.getElementById('purchaseWait').textContent = mine ? 'เลือกซื้อหรือไม่ซื้อเพื่อจบตาของคุณ' : 'กำลังรอเจ้าของตาตัดสินใจ...';
-  backdrop.classList.add('on');
-}
+        const mine = offer.playerId === MY_ID;
+        document.getElementById("buyBtn").disabled = !mine;
+        document.getElementById("skipBtn").disabled = !mine;
+        document.getElementById("purchaseWait").textContent = mine
+          ? "เลือกซื้อหรือไม่ซื้อเพื่อจบตาของคุณ"
+          : "กำลังรอเจ้าของตาตัดสินใจ...";
+        backdrop.classList.add("on");
+      }
 
-function escapeHtml(value){
-  return String(value ?? '').replace(/[&<>'"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch]));
-}
+      function escapeHtml(value) {
+        return String(value ?? "").replace(
+          /[&<>'"]/g,
+          (ch) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              "'": "&#39;",
+              '"': "&quot;",
+            })[ch],
+        );
+      }
 
-function renderTokens(players){
-  document.querySelectorAll('.player-token').forEach(t => t.remove());
-  const byCell = {};
-  players.forEach(p => { if(!p.connected) return; (byCell[p.pos] ||= []).push(p); });
-  const slots = [{left:'8%',top:'62%'},{left:'55%',top:'62%'},{left:'8%',top:'85%'},{left:'55%',top:'85%'}];
-  Object.entries(byCell).forEach(([pos, list]) => {
-    const cellEl = document.getElementById('cell-' + pos);
-    if(!cellEl) return;
-    list.forEach((p,i) => {
-      const tok = document.createElement('div');
-      tok.className = 'player-token';
-      tok.style.background = p.color;
-      const s = slots[i % slots.length];
-      tok.style.left = s.left; tok.style.top = s.top;
-      cellEl.appendChild(tok);
-    });
-  });
-}
+      function renderTokens(players) {
+        document.querySelectorAll(".player-token").forEach((t) => t.remove());
+        const byCell = {};
+        players.forEach((p) => {
+          if (!p.connected) return;
+          (byCell[p.pos] ||= []).push(p);
+        });
+        const slots = [
+          { left: "8%", top: "62%" },
+          { left: "55%", top: "62%" },
+          { left: "8%", top: "85%" },
+          { left: "55%", top: "85%" },
+        ];
+        Object.entries(byCell).forEach(([pos, list]) => {
+          const cellEl = document.getElementById("cell-" + pos);
+          if (!cellEl) return;
+          list.forEach((p, i) => {
+            const tok = document.createElement("div");
+            tok.className = "player-token";
+            tok.style.background = p.color;
+            const s = slots[i % slots.length];
+            tok.style.left = s.left;
+            tok.style.top = s.top;
+            cellEl.appendChild(tok);
+          });
+        });
+      }
 
-function renderPlayerList(state){
-  const list = document.getElementById('playerList');
-  list.innerHTML = state.players.map(p => `
-    <div class="player-row ${p.id===state.turnPlayerId?'current':''} ${p.connected?'':'offline'}">
+      function renderPlayerList(state) {
+        const list = document.getElementById("playerList");
+        list.innerHTML = state.players
+          .map(
+            (p) => `
+    <div class="player-row ${p.id === state.turnPlayerId ? "current" : ""} ${p.connected ? "" : "offline"}">
       <span class="token-dot" style="background:${p.color}"></span>
-      <span>${p.name}${p.id===MY_ID ? ' (คุณ)' : ''}${p.bankrupt ? ' — ล้มละลาย' : ''}</span>
+      <span>${p.name}${p.id === MY_ID ? " (คุณ)" : ""}${p.bankrupt ? " — ล้มละลาย" : ""}</span>
       <span class="player-money">฿${p.money.toLocaleString()}</span>
     </div>
-  `).join('');
+  `,
+          )
+          .join("");
 
-  const rollBtn = document.getElementById('rollBtn');
-  rollBtn.disabled = state.isMoving || state.turnPlayerId !== MY_ID;
-  rollBtn.textContent = state.turnPlayerId === MY_ID ? '🎲 ทอยลูกเต๋า (ตาคุณ)' : '🎲 รอตาผู้เล่นอื่น...';
-}
+        const rollBtn = document.getElementById("rollBtn");
+        rollBtn.disabled = state.isMoving || state.turnPlayerId !== MY_ID;
+        rollBtn.textContent =
+          state.turnPlayerId === MY_ID
+            ? "🎲 ทอยลูกเต๋า (ตาคุณ)"
+            : "🎲 รอตาผู้เล่นอื่น...";
+      }
 
-
-function renderMyProperties(state){
-  const box = document.getElementById('myProperties');
-  const mine = (state.properties || []).filter(p => p.ownerId === MY_ID);
-  if(!mine.length){
-    box.innerHTML = '<div style="font-size:12px;color:var(--ivory-dim)">ยังไม่มีทรัพย์สิน</div>';
-    return;
-  }
-  const targets = state.players.filter(p => p.id !== MY_ID && p.connected && !p.bankrupt);
-  box.innerHTML = mine.map(p => {
-    const options = targets.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
-    return `<div class="property-item">
+      function renderMyProperties(state) {
+        const box = document.getElementById("myProperties");
+        const mine = (state.properties || []).filter(
+          (p) => p.ownerId === MY_ID,
+        );
+        if (!mine.length) {
+          box.innerHTML =
+            '<div style="font-size:12px;color:var(--ivory-dim)">ยังไม่มีทรัพย์สิน</div>';
+          return;
+        }
+        const targets = state.players.filter(
+          (p) => p.id !== MY_ID && p.connected && !p.bankrupt,
+        );
+        box.innerHTML = mine
+          .map((p) => {
+            const options = targets
+              .map(
+                (t) =>
+                  `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`,
+              )
+              .join("");
+            return `<div class="property-item">
       <strong>${escapeHtml(p.name)}</strong>
-      <div>ราคาซื้อ ฿${Number(p.price||0).toLocaleString()} · ค่าเช่า ฿${Number(p.rent||0).toLocaleString()}</div>
-      <select id="target-${escapeHtml(p.cellId)}" ${targets.length?'':'disabled'}>
-        ${targets.length ? '<option value="">เลือกผู้รับโอน</option>'+options : '<option>ไม่มีผู้เล่นให้โอน</option>'}
+      <div>ราคาซื้อ ฿${Number(p.price || 0).toLocaleString()} · ค่าเช่า ฿${Number(p.rent || 0).toLocaleString()}</div>
+      <select id="target-${escapeHtml(p.cellId)}" ${targets.length ? "" : "disabled"}>
+        ${targets.length ? '<option value="">เลือกผู้รับโอน</option>' + options : "<option>ไม่มีผู้เล่นให้โอน</option>"}
       </select>
       <div class="property-actions">
         <button class="sell-btn" data-sell="${escapeHtml(p.cellId)}">🏷️ ขาย 50%</button>
-        <button class="transfer-btn" data-transfer="${escapeHtml(p.cellId)}" ${targets.length?'':'disabled'}>🤝 โอน</button>
+        <button class="transfer-btn" data-transfer="${escapeHtml(p.cellId)}" ${targets.length ? "" : "disabled"}>🤝 โอน</button>
       </div>
     </div>`;
-  }).join('');
-  box.querySelectorAll('[data-sell]').forEach(btn => btn.addEventListener('click', () => {
-    if(confirm('ยืนยันขายทรัพย์สินนี้คืนธนาคารในราคา 50% ของราคาซื้อ?')) socket?.emit('sell_property',{cellId:btn.dataset.sell});
-  }));
-  box.querySelectorAll('[data-transfer]').forEach(btn => btn.addEventListener('click', () => {
-    const select = document.getElementById('target-'+btn.dataset.transfer);
-    if(!select?.value) return showError('กรุณาเลือกผู้รับโอน');
-    if(confirm('ยืนยันโอนทรัพย์สินให้ผู้เล่นที่เลือกโดยไม่มีค่าใช้จ่าย?')) socket?.emit('transfer_property',{cellId:btn.dataset.transfer,targetPlayerId:select.value});
-  }));
-}
+          })
+          .join("");
+        box.querySelectorAll("[data-sell]").forEach((btn) =>
+          btn.addEventListener("click", () => {
+            if (
+              confirm("ยืนยันขายทรัพย์สินนี้คืนธนาคารในราคา 50% ของราคาซื้อ?")
+            )
+              socket?.emit("sell_property", { cellId: btn.dataset.sell });
+          }),
+        );
+        box.querySelectorAll("[data-transfer]").forEach((btn) =>
+          btn.addEventListener("click", () => {
+            const select = document.getElementById(
+              "target-" + btn.dataset.transfer,
+            );
+            if (!select?.value) return showError("กรุณาเลือกผู้รับโอน");
+            if (
+              confirm("ยืนยันโอนทรัพย์สินให้ผู้เล่นที่เลือกโดยไม่มีค่าใช้จ่าย?")
+            )
+              socket?.emit("transfer_property", {
+                cellId: btn.dataset.transfer,
+                targetPlayerId: select.value,
+              });
+          }),
+        );
+      }
 
-function showGameOver(state){
-  document.getElementById('gameOverText').innerHTML = `<strong>${escapeHtml(state.winnerName || 'ผู้ชนะ')}</strong><br><span style="color:var(--ivory-dim)">เป็นผู้ชนะจากเงื่อนไขผู้เล่นคนสุดท้ายที่ยังไม่ล้มละลาย</span>`;
-  document.getElementById('gameOverBackdrop').classList.add('on');
-}
-function showError(msg){
-  const el=document.getElementById('errMsg'); el.textContent=msg; setTimeout(()=>el.textContent='',2500);
-}
+      function showGameOver(state) {
+        document.getElementById("gameOverText").innerHTML =
+          `<strong>${escapeHtml(state.winnerName || "ผู้ชนะ")}</strong><br><span style="color:var(--ivory-dim)">เป็นผู้ชนะจากเงื่อนไขผู้เล่นคนสุดท้ายที่ยังไม่ล้มละลาย</span>`;
+        document.getElementById("gameOverBackdrop").classList.add("on");
+      }
+      function showError(msg) {
+        const el = document.getElementById("errMsg");
+        el.textContent = msg;
+        setTimeout(() => (el.textContent = ""), 2500);
+      }
 
-function focusCell(pos){
-  document.querySelectorAll('.cell.active-cell').forEach(c => c.classList.remove('active-cell'));
-  const el = document.getElementById('cell-' + pos);
-  if(el) el.classList.add('active-cell');
-}
+      function focusCell(pos) {
+        document
+          .querySelectorAll(".cell.active-cell")
+          .forEach((c) => c.classList.remove("active-cell"));
+        const el = document.getElementById("cell-" + pos);
+        if (el) el.classList.add("active-cell");
+      }
 
-document.getElementById('tourismClose').addEventListener('click', closeTourismPopup);
-document.getElementById('tourismCloseBtn').addEventListener('click', closeTourismPopup);
-document.getElementById('tourismBackdrop').addEventListener('click', (event) => {
-  if(event.target.id === 'tourismBackdrop') closeTourismPopup();
-});
-document.addEventListener('keydown', (event) => {
-  if(event.key === 'Escape') closeTourismPopup();
-});
+      document
+        .getElementById("tourismClose")
+        .addEventListener("click", closeTourismPopup);
+      document
+        .getElementById("tourismCloseBtn")
+        .addEventListener("click", closeTourismPopup);
+      document
+        .getElementById("tourismBackdrop")
+        .addEventListener("click", (event) => {
+          if (event.target.id === "tourismBackdrop") closeTourismPopup();
+        });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeTourismPopup();
+      });
 
-/* ---------- join flow ---------- */
-document.getElementById('joinBtn').addEventListener('click', async () => {
-  const name = document.getElementById('nameInput').value.trim() || 'ผู้เล่น';
-  await loadBoardData();
-  renderBoard();
+      /* ---------- join flow ---------- */
+      document.getElementById("joinBtn").addEventListener("click", async () => {
+        const name =
+          document.getElementById("nameInput").value.trim() || "ผู้เล่น";
+        await loadBoardData();
+        renderBoard();
 
-  socket = io();
-  socket.on('connect', () => {
-    MY_ID = socket.id;
-    socket.emit('join', { sessionId: 'default-room', playerName: name, playerToken: PLAYER_TOKEN });
-  });
+        socket = io();
+        socket.on("connect", () => {
+          MY_ID = socket.id;
+          socket.emit("join", {
+            sessionId: "default-room",
+            playerName: name,
+            playerToken: PLAYER_TOKEN,
+          });
+        });
 
-  socket.on('state_update', (state) => {
-    renderOwnership(state);
-    renderTokens(state.players);
-    renderPlayerList(state);
-    renderMyProperties(state);
-    if(state.gameOver) showGameOver(state);
-    if(state.pendingPurchase){
-      renderPurchaseOffer(state.pendingPurchase);
-    } else {
-      renderPurchaseOffer(null);
-    }
-  });
+        socket.on("state_update", (state) => {
+          renderOwnership(state);
+          renderTokens(state.players);
+          renderPlayerList(state);
+          renderMyProperties(state);
+          if (state.gameOver) showGameOver(state);
+          if (state.pendingPurchase) {
+            renderPurchaseOffer(state.pendingPurchase);
+          } else {
+            renderPurchaseOffer(null);
+          }
+        });
 
-  socket.on('player_moving', ({ playerId, pos }) => {
-    focusCell(pos);
-    // อัปเดตตำแหน่ง token แบบ optimistic เพื่อความลื่นไหล (state_update จะยืนยันอีกครั้ง)
-  });
+        socket.on("player_moving", ({ playerId, pos }) => {
+          focusCell(pos);
+          // อัปเดตตำแหน่ง token แบบ optimistic เพื่อความลื่นไหล (state_update จะยืนยันอีกครั้ง)
+        });
 
-  socket.on('dice_result', ({ value }) => {
-    document.getElementById('dice').classList.add('rolling');
-    setTimeout(() => {
-      document.getElementById('dice').classList.remove('rolling');
-      renderDice(value);
-    }, 480);
-  });
+        socket.on("dice_result", ({ value }) => {
+          document.getElementById("dice").classList.add("rolling");
+          setTimeout(() => {
+            document.getElementById("dice").classList.remove("rolling");
+            renderDice(value);
+          }, 480);
+        });
 
-  socket.on('property_offer', (offer) => {
-    renderPurchaseOffer(offer);
-  });
+        socket.on("property_offer", (offer) => {
+          renderPurchaseOffer(offer);
+        });
 
-  socket.on('gm_log', (entry) => {
-    if(!entry) return;
-    document.getElementById('gmBubble').textContent = entry.text;
-    const feed = document.getElementById('logFeed');
-    const div = document.createElement('div');
-    div.textContent = entry.text;
-    feed.prepend(div);
-  });
+        socket.on("gm_log", (entry) => {
+          if (!entry) return;
+          document.getElementById("gmBubble").textContent = entry.text;
+          const feed = document.getElementById("logFeed");
+          const div = document.createElement("div");
+          div.textContent = entry.text;
+          feed.prepend(div);
+        });
 
-  socket.on('bankruptcy', ({playerName}) => {
-    document.getElementById('gmBubble').textContent = `💥 ${playerName} ล้มละลาย!`;
-  });
+        socket.on("bankruptcy", ({ playerName }) => {
+          document.getElementById("gmBubble").textContent =
+            `💥 ${playerName} ล้มละลาย!`;
+        });
 
-  socket.on('game_over', ({winnerName}) => {
-    document.getElementById('gameOverText').innerHTML = `<strong>${escapeHtml(winnerName)}</strong><br><span style="color:var(--ivory-dim)">เป็นผู้ชนะ! เกมจบลงแล้ว</span>`;
-    document.getElementById('gameOverBackdrop').classList.add('on');
-    document.getElementById('rollBtn').disabled = true;
-  });
+        socket.on("game_over", ({ winnerName }) => {
+          document.getElementById("gameOverText").innerHTML =
+            `<strong>${escapeHtml(winnerName)}</strong><br><span style="color:var(--ivory-dim)">เป็นผู้ชนะ! เกมจบลงแล้ว</span>`;
+          document.getElementById("gameOverBackdrop").classList.add("on");
+          document.getElementById("rollBtn").disabled = true;
+        });
 
-  socket.on('error_msg', (msg) => {
-    const el = document.getElementById('errMsg');
-    el.textContent = msg;
-    setTimeout(() => el.textContent = '', 2500);
-  });
+        socket.on("error_msg", (msg) => {
+          const el = document.getElementById("errMsg");
+          el.textContent = msg;
+          setTimeout(() => (el.textContent = ""), 2500);
+        });
 
-  document.getElementById('joinCard').style.display = 'none';
-  document.getElementById('stage').classList.add('on');
-});
+        document.getElementById("joinCard").style.display = "none";
+        document.getElementById("stage").classList.add("on");
+      });
 
-document.getElementById('buyBtn').addEventListener('click', () => {
-  if(socket) socket.emit('buy_property');
-});
+      document.getElementById("buyBtn").addEventListener("click", () => {
+        if (socket) socket.emit("buy_property");
+      });
 
-document.getElementById('skipBtn').addEventListener('click', () => {
-  if(socket) socket.emit('skip_property');
-});
+      document.getElementById("skipBtn").addEventListener("click", () => {
+        if (socket) socket.emit("skip_property");
+      });
 
-document.getElementById('rollBtn').addEventListener('click', () => {
-  if(socket) socket.emit('roll_dice');
-});
-document.getElementById('gameOverClose').addEventListener('click', () => {
-  document.getElementById('gameOverBackdrop').classList.remove('on');
-});
-</script>
-</body>
+      document.getElementById("rollBtn").addEventListener("click", () => {
+        if (socket) socket.emit("roll_dice");
+      });
+      document.getElementById("gameOverClose").addEventListener("click", () => {
+        document.getElementById("gameOverBackdrop").classList.remove("on");
+      });
+    </script>
+  </body>
 </html>
